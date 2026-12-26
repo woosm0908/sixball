@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>6볼 퍼즐</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f4f1ff;--dim:#b9b3d6;--cy:#35d6ff;--pk:#ff4fb4;--panel:#120d26f2}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#05030d;color:var(--ink);font:16px/1.55 "Gowun Dodum","Malgun Gothic",system-ui,sans-serif}
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;overscroll-behavior:none;touch-action:manipulation}input{-webkit-user-select:text;user-select:text}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#pad{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;padding:10px 14px calc(10px + env(safe-area-inset-bottom));touch-action:none}#pad[hidden]{display:none}
+#pad div{display:flex;gap:10px}
+#pad button{width:min(14.2vw,190px);height:100%;min-height:0;padding:4px;border-radius:26px;background:#ffffff12;box-shadow:inset 0 0 0 2px #ffffff3d;color:#ffffffc4;font-size:14px;font-weight:400;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;touch-action:none}
+#pad button.on{background:#35d6ff59;box-shadow:inset 0 0 0 3px #9beaff;color:#fff}#pad button:hover{filter:none}
+#pad svg{width:min(50%,64px);height:auto;max-height:62%;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.tonly{display:none}.touch .tonly{display:revert}.touch .keys,.touch .konly{display:none}
+.touch #net{bottom:auto;top:14px}.touch #bar button{min-height:42px;padding:4px 16px}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;background:#05030d99}
+.ov[hidden]{display:none}
+.card{width:min(620px,100%);background:var(--panel);border-radius:22px;padding:28px clamp(18px,4vw,36px);text-align:center;box-shadow:0 20px 80px #000a,inset 0 0 0 1px #ffffff1f}
+h1,h2{font-family:"Black Han Sans","Malgun Gothic",sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:52px}h2{font-size:34px}
+p{margin:10px 0;color:var(--dim)}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+button{font:inherit;font-size:17px;min-height:48px;padding:8px 22px;border:0;border-radius:14px;cursor:pointer;color:#0a0618;background:var(--cy);font-weight:700}
+button.b{background:var(--pk)}button.g{background:#ffffff1c;color:var(--ink);font-weight:400}
+button:hover{filter:brightness(1.12)}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input{font:inherit;font-size:22px;letter-spacing:.18em;text-align:center;text-transform:uppercase;width:190px;min-height:48px;border-radius:14px;border:2px solid #ffffff40;background:#0006;color:var(--ink)}
+.code{font:400 54px/1.2 "Black Han Sans",monospace;letter-spacing:.14em;color:#fff;user-select:all}
+.keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:left;margin-top:20px}
+.keys div{background:#ffffff0f;border-radius:14px;padding:12px 16px;font-size:15px}
+.keys b{display:block;margin-bottom:4px}.keys .p1 b{color:var(--cy)}.keys .p2 b{color:var(--pk)}
+kbd{font:700 13px/1 system-ui;background:#ffffff26;border-radius:6px;padding:3px 7px;margin-right:2px;display:inline-block}
+.keys span{display:block;line-height:1.9}
+#bar{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2}
+#bar button{min-height:34px;padding:4px 12px;font-size:14px;border-radius:10px}
+#net{position:fixed;bottom:8px;right:14px;font-size:13px;color:var(--dim)}
+#emos{position:fixed;z-index:3;display:grid;grid-template-columns:1fr 1fr;gap:.18em}#emos[hidden]{display:none}
+#emos button{font-size:1em;min-height:0;padding:.22em .1em;border-radius:.4em;background:#ffffff17;color:var(--ink);font-weight:700;line-height:1.25;white-space:nowrap}
+.emo{position:fixed;z-index:4;pointer-events:none;display:flex;align-items:center;gap:.35em;white-space:nowrap;padding:.28em .6em;border-radius:.75em;background:#fff;color:#1a1033;font-family:"Black Han Sans","Malgun Gothic",sans-serif;box-shadow:0 0 0 .1em var(--c),0 .3em 1.2em #000b;translate:-50% -50%;animation:emoPop 2.4s both}
+.emo i{font:normal 1.5em/1 "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;animation:.5s ease-in-out infinite alternate}
+.emo.e0 i{animation-name:emoHop}.emo.e1 i{animation-name:emoShake;animation-duration:.12s}.emo.e2 i,.emo.e3 i{animation-name:emoTilt;animation-duration:.22s}.emo.e4 i{animation-name:emoGrow;animation-duration:.18s}
+@keyframes emoPop{0%{opacity:0;scale:.3}8%{opacity:1;scale:1.15}14%{scale:1}85%{opacity:1;scale:1}100%{opacity:0;scale:.9}}
+@keyframes emoHop{from{translate:0 .08em}to{translate:0 -.16em}}@keyframes emoShake{from{translate:-.04em 0}to{translate:.04em 0}}@keyframes emoTilt{from{rotate:-12deg}to{rotate:12deg}}@keyframes emoGrow{from{scale:.92}to{scale:1.15}}
+@media(prefers-reduced-motion:reduce){.emo i{animation:none!important}}
+ul{text-align:left;color:var(--dim);margin:14px 0 0;padding-left:20px}li{margin:6px 0}li b{color:var(--ink)}
+@media(max-width:560px){.keys{grid-template-columns:1fr}h1{font-size:40px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="bar"><button class="g" id="bGuide"></button><button class="g" id="bSound"></button><button class="g" id="bMenu">메뉴</button></div>
+<div id="net"></div>
+<div id="pad" hidden>
+  <div><button data-a="0" aria-label="왼쪽으로 이동"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button data-a="1" aria-label="오른쪽으로 이동"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><button data-a="2"><svg viewBox="0 0 24 24"><path d="m4 9 8 8 8-8"/></svg>빨리 내리기</button></div>
+  <div><button data-a="3"><svg viewBox="0 0 24 24"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>떨어뜨리기</button><button data-a="4"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4.6 10a8 8 0 1 1-.4 4.5"/></svg>왼쪽 회전</button><button data-a="5"><svg viewBox="0 0 24 24"><path d="M20 4v6h-6M19.4 10a8 8 0 1 0 .4 4.5"/></svg>오른쪽 회전</button></div>
+</div>
+<div id="emos" aria-label="이모트" hidden></div>
+
+<div class="ov" id="menu"><div class="card">
+  <h1>6볼 퍼즐</h1>
+  <p>같은 색 공 6개를 이으면 사라져요. 모양을 만들어 이으면 상대를 공격합니다.</p>
+  <div class="row"><button id="mOnline">온라인 대전</button><button class="b" id="mLocal">한 컴퓨터에서 둘이<span class="tonly" style="font-weight:400"> (키보드 필요)</span></button><button class="g" id="mHelp">규칙 보기</button></div>
+  <div class="keys">
+    <div class="p1"><b>1P (왼쪽)</b><span><kbd>A</kbd><kbd>D</kbd> 이동</span><span><kbd>S</kbd> 빨리 내리기</span><span><kbd>W</kbd> 한 번에 떨어뜨리기</span><span><kbd>F</kbd> 왼쪽으로 회전 <kbd>V</kbd> 오른쪽으로 회전</span></div>
+    <div class="p2"><b>2P (오른쪽)</b><span><kbd>←</kbd><kbd>→</kbd> 이동</span><span><kbd>↓</kbd> 빨리 내리기</span><span><kbd>↑</kbd> 한 번에 떨어뜨리기</span><span><kbd>K</kbd> 왼쪽으로 회전 <kbd>L</kbd> 오른쪽으로 회전</span></div>
+  </div>
+  <p class="tonly">온라인 대전을 시작하면 화면 아래에 큰 터치 버튼이 나와요. 왼손으로 옮기고, 오른손으로 돌리고 떨어뜨리세요.</p>
+  <p class="konly" style="font-size:14px">온라인에서는 두 가지 키를 다 쓸 수 있고, <kbd>스페이스바</kbd>로도 한 번에 떨어뜨릴 수 있어요. <kbd>1</kbd>~<kbd>5</kbd>는 이모트예요. 게임패드를 꽂으면 스틱과 A·B 버튼으로 할 수 있어요.</p>
+</div></div>
+
+<div class="ov" id="help" hidden><div class="card">
+  <h2>규칙</h2>
+  <ul>
+    <li><b>기술</b>에 성공하면 그 색 공이 보드에서 전부 사라지고 상대에게 공이 떨어져요.</li>
+    <li><b>헥사곤</b> 고리 모양 → 6개짜리 고리가 6번 (36개)</li>
+    <li><b>피라미드</b> 3-2-1 모양 → 6개짜리 피라미드가 4번 (24개). 거꾸로 만들면 거꾸로 떨어져요.</li>
+    <li><b>스트레이트</b> 한 줄(대각선도 가능) → 두 줄이 한꺼번에 (19개)</li>
+    <li>모양 없이 6개를 이으면 사라지기만 하고 공격은 없어요.</li>
+    <li>공격은 받는 사람이 <b>지금 조각을 놓고 난 뒤</b>에 떨어져요.</li>
+    <li><b>상쇄</b> 공격이 떨어지기 전에 아무 기술이나 성공하면 두 공격이 함께 사라져요.</li>
+    <li>차례가 끝났을 때 공이 맨 위 선을 넘어 있으면 져요.</li>
+  </ul>
+  <div class="row"><button id="hBack">돌아가기</button></div>
+</div></div>
+
+<div class="ov" id="online" hidden><div class="card">
+  <h2>온라인 대전</h2>
+  <div id="oPick"><p>한 사람이 방을 만들고 코드를 친구에게 알려 주세요.</p>
+    <div class="row"><button id="oHost">방 만들기</button></div>
+    <div class="row"><input id="oCode" maxlength="5" placeholder="코드" aria-label="방 코드" autocomplete="off"><button class="b" id="oJoin">들어가기</button></div></div>
+  <div id="oWait" hidden><p id="oMsg"></p><div class="code" id="oShow"></div></div>
+  <p id="oErr" style="color:#ff9db0"></p>
+  <div class="row"><button class="g" id="oBack">돌아가기</button></div>
+</div></div>
+
+<div class="ov" id="end" hidden><div class="card">
+  <h2 id="eTitle"></h2><p id="eMsg"></p>
+  <div class="row"><button id="eAgain">한 판 더</button><button class="g" id="eMenu">메뉴로</button></div>
+</div></div>
+
+<script>
+/* 6볼 퍼즐 엔진 — 화면과 무관한 규칙·물리. 길이 단위 = 공 지름(1), 시간 = 초, y는 위쪽이 + */
+const SixBall = (() => {
+  const H3 = Math.sqrt(3) / 2, COLS = 10, ROWS = 12, LINE = 0.5 + 11 * H3 + 0.5;
+  const STEP = 1 / 240;
+  const CFG = {
+    moveSpeed: 6.3, softSpeed: 13, rollSpeed: 10, fall0: 0.4, fallGain: 0.0092, fallMax: 4.5,
+    gravity: 55, terminal: 13, lockTime: 0.45, spawnDelay: 0.45, rotTime: 0.13,
+    clearPlain: 0.55, clearTech: 1.6, attackTravel: 1.4, garbForm: 0.75, garbGap: 5.5,
+  };
+  const DEG60 = Math.PI / 3, PR = 1 / Math.sqrt(3);
+  const rowY = r => 0.5 + r * H3;
+  const key = (r, X) => r * 32 + X;               // X = 2*x. 짝수 줄은 홀수 X(1..19), 홀수 줄은 짝수 X(2..18)
+  const valid = (r, X) => r >= 0 && X >= 1 && X <= 19 && ((X ^ r) & 1) === 1;
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+
+  /* 기술 모양: 기준 칸에서의 [줄, X] 차이 */
+  const line = (dr, dX) => [0, 1, 2, 3, 4, 5].map(i => [dr * i, dX * i]);
+  const SHAPES = [
+    { type: 'hex', cells: [[0, 0], [0, 2], [1, -1], [1, 3], [2, 0], [2, 2]] },
+    { type: 'pyr', inv: false, cells: [[0, 0], [0, 2], [0, 4], [1, 1], [1, 3], [2, 2]] },
+    { type: 'pyr', inv: true, cells: [[0, 0], [1, -1], [1, 1], [2, -2], [2, 0], [2, 2]] },
+    { type: 'str', dir: 0, cells: line(0, 2) },
+    { type: 'str', dir: 1, cells: line(1, 1) },
+    { type: 'str', dir: -1, cells: line(1, -1) },
+  ];
+
+  class Board {
+    /* emit(이름, 자료): rotate hard land clear tech garbage drop dead turn */
+    constructor(seed, emit = () => {}) {
+      this.emit = emit;
+      this.rand = rng(seed); this.grand = rng(seed ^ 0x5bd1e995 ^ ((Math.random() * 1e9) | 0));
+      this.grid = new Map(); this.movers = []; this.uid = 1;
+      this.time = 0; this.phase = 'wait'; this.pt = 0;
+      this.piece = null; this.next = this.draw3(); this.incoming = [];
+      this.input = { move: 0, soft: false }; this.held = 0;
+      this.clearing = null; this.garb = null; this.tookGarbage = false; this.dead = false; this.acc = 0; this.loops = 0;
+    }
+    draw3() { return [0, 1, 2].map(() => (this.rand() * 5) | 0); }
+    start() { this.phase = 'spawn'; this.pt = 0; }
+    get fallSpeed() { return Math.min(CFG.fallMax, CFG.fall0 + CFG.fallGain * this.time); }
+
+    /* ── 격자 ── */
+    has(r, X) { return this.grid.has(key(r, X)); }
+    /* 실제로 가만히 있을 수 있는 자리인가: 바닥 / 양쪽 받침 / 한쪽 받침 + 반대편에서 버텨 주는 공이나 벽 */
+    stable(r, X) {
+      if (r === 0) return true;
+      const L = this.has(r - 1, X - 1), R = this.has(r - 1, X + 1);
+      if (L && R) return true;
+      if (L && (X === 19 || this.has(r, X + 2))) return true;
+      return R && (X === 1 || this.has(r, X - 2));
+    }
+    put(b, r, X) {
+      const x = X / 2, y = rowY(r);
+      b.ox += b.x - x; b.oy += b.y - y;           // 보이는 위치는 부드럽게 따라오게
+      b.x = x; b.y = y; b.v = 0; b.pts = []; b.r = r; b.X = X; b.st = 1;
+      this.grid.set(key(r, X), b);
+    }
+    ball(c, x, y, vx = 0, vy = 0) {
+      return { id: this.uid++, c, x, y, v: Math.hypot(vx, vy), pts: [], ox: 0, oy: 0, rot: 0, st: 0, r: 0, X: 0, grp: null };
+    }
+
+    /* ── 조종 중인 조각 ── */
+    pieceBalls(p = this.piece) {
+      return p.cs.map((c, i) => { const a = p.a + Math.PI / 2 + i * 2 * Math.PI / 3;
+        return { id: p.ids[i], c, x: p.x + PR * Math.cos(a), y: p.y + PR * Math.sin(a), dx: PR * Math.cos(a), dy: PR * Math.sin(a) }; });
+    }
+    spawn() {
+      this.piece = { x: 5, y: LINE + 1.95, a: 0, rot: 0, cs: this.next, ids: [this.uid++, this.uid++, this.uid++], lock: 0, contact: false };
+      this.next = this.draw3(); this.phase = 'ctrl'; this.tookGarbage = false; this.held = 0;
+      this.emit('spawn');
+    }
+    rotate(dir) {                                  // +1 = 시계 방향
+      if (this.phase !== 'ctrl') return;
+      const p = this.piece; if (Math.abs(p.rot) > DEG60 * 1.5) return;
+      p.rot -= dir * DEG60; this.emit('rotate');
+    }
+    /* 지금 자리에서 곧장 떨어졌을 때 처음 닿는 높이 */
+    dropY(p = this.piece) {
+      let drop = Infinity;
+      for (const b of this.pieceBalls(p)) {
+        drop = Math.min(drop, b.y - 0.5);
+        for (const s of this.grid.values()) {
+          const dx = Math.abs(b.x - s.x); if (dx >= 0.9999 || s.y > b.y + 0.5) continue;
+          drop = Math.min(drop, b.y - (s.y + Math.sqrt(1 - dx * dx)));
+        }
+      }
+      return p.y - Math.max(0, drop);
+    }
+    hardDrop() {
+      if (this.phase !== 'ctrl') return;
+      const p = this.piece, from = p.y;
+      p.a = Math.round((p.a + p.rot) / DEG60) * DEG60 * (p.contact ? 0 : 1) + (p.contact ? p.a + p.rot : 0); p.rot = 0;
+      this.pushOut(p, 8);
+      p.y = this.dropY(p); this.emit('hard', { x: p.x, y: p.y, from });
+      this.release(CFG.terminal);
+    }
+    /* 조각이 갈라져 공 세 개가 각자 굴러간다 */
+    release(v) {
+      const px = this.piece.x, grp = { dock: null, balls: [], side: px < 1.51 ? 1 : px > COLS - 1.51 ? -1 : this.uid & 1 ? 1 : -1 };
+      for (const q of this.pieceBalls()) {
+        const b = this.ball(q.c, q.x, q.y, 0, -v); b.id = q.id; b.grp = grp; b.rot = this.piece.a; grp.balls.push(b);
+      }
+      const a = this.piece.a; this.piece = null; this.phase = 'settle'; this.pt = 0; this.seat(grp, a); this.launch(grp.balls.filter(b => !b.st), false); this.emit('land');
+    }
+    /* 조각이 닿은 자리에서 가장 가까운 칸 배치를 찾아, 그대로 버틸 수 있는 공은 그 자리에 앉힌다.
+       한 칸짜리 빈 공간은 양옆 공 두 개가 서로 받쳐 주므로 메워지지 않고 남는다. 버틸 수 없는 공만 굴러간다 */
+    seat(grp, a) {
+      const k = Math.round(a / DEG60); if (Math.abs(a - k * DEG60) > 0.45) return;
+      const inv = (k & 1) !== 0, B = grp.balls, px = (B[0].x + B[1].x + B[2].x) / 3, py = (B[0].y + B[1].y + B[2].y) / 3;
+      const off = [0, 1, 2].map(i => { const t = k * DEG60 + Math.PI / 2 + i * 2 * Math.PI / 3; return [PR * Math.cos(t), PR * Math.sin(t)]; });
+      let best = null, bs = Infinity;
+      const r0 = Math.round((py - 0.5) / H3);
+      for (let r = Math.max(0, r0 - 2); r <= r0 + 1; r++) for (let X = 1; X <= 19; X++) {
+        if (!valid(r, X)) continue;
+        const cx = inv ? X / 2 : (X + 1) / 2, cy = rowY(r) + (inv ? PR : PR / 2);
+        if (Math.abs(cx - px) > 0.56 || cy > py + 0.12 || cy < py - 0.62) continue;
+        const cs = off.map(([dx, dy]) => [Math.round((cy + dy - 0.5) / H3), Math.round(2 * (cx + dx))]);
+        if (!cs.every(([q, Z]) => valid(q, Z) && !this.has(q, Z))) continue;
+        let on = cs.map(c => c);                   // 셋을 놓아 보고, 못 버티는 공을 차례로 뺀다
+        on.forEach(([q, Z]) => this.grid.set(key(q, Z), B[0]));
+        for (let again = true; again;) { again = false; for (const c of on) if (c && !this.stable(c[0], c[1])) { this.grid.delete(key(c[0], c[1])); on = on.map(o => o === c ? null : o); again = true; } }
+        on.forEach(c => c && this.grid.delete(key(c[0], c[1])));
+        const n = on.filter(Boolean).length, score = Math.hypot(cx - px, cy - py) + (3 - n) * 0.12;
+        if (n && score < bs) { bs = score; best = { on, dx: cx - px }; }
+      }
+      if (!best) return;
+      B.forEach((b, i) => {
+        const c = best.on[i]; if (c) { this.put(b, c[0], c[1]); return; }
+        const nx = Math.max(0.5, Math.min(COLS - 0.5, b.x + best.dx)); b.ox -= nx - b.x; b.x = nx;
+      });
+      const d = B.find(b => b.st && b.r === 0); if (d) grp.dock = { X: d.X, x0: d.x };
+    }
+    near(x, y, fn) {
+      const r0 = Math.max(0, Math.floor((y - 0.5) / H3) - 1), X0 = Math.floor(2 * x);
+      for (let r = r0; r <= r0 + 3; r++) for (let X = X0 - 2; X <= X0 + 3; X++) {
+        const s = this.grid.get(key(r, X)); if (s && X > 0 && X < 20) fn(s);
+      }
+    }
+    /* 겹친 만큼 밀어내기. 옆에서 받힌 힘은 조각을 돌리기도 한다 */
+    pushOut(p, iter) {
+      let contact = false; const I = 1 / 3;
+      for (let k = 0; k < iter; k++) {
+        let any = false;
+        for (let i = 0; i < 3; i++) {
+          let b = this.pieceBalls(p)[i];
+          if (b.x < 0.5) { p.x += 0.5 - b.x; any = true; } else if (b.x > COLS - 0.5) { p.x -= b.x - COLS + 0.5; any = true; }
+          b = this.pieceBalls(p)[i];
+          const hit = (nx, ny, pen) => {
+            const t = (b.dx * ny - b.dy * nx) * 0.6, lam = pen / (1 + t * t / I);
+            p.x += nx * lam; p.y += ny * lam; p.a += Math.max(-0.05, Math.min(0.05, t * lam / I));
+            any = true; if (ny > 0.2) contact = true;
+          };
+          if (b.y < 0.5) hit(0, 1, 0.5 - b.y);
+          this.near(b.x, b.y, s => {
+            const c = this.pieceBalls(p)[i], dx = c.x - s.x, dy = c.y - s.y, d = Math.hypot(dx, dy);
+            if (d < 0.9995 && d > 1e-6) { b = c; hit(dx / d, dy / d, 1 - d); }
+          });
+        }
+        if (!any) break;
+      }
+      return contact;
+    }
+    stepPiece(dt) {
+      const p = this.piece, inp = this.input;
+      this.held = inp.move ? this.held + dt : 0;
+      const ramp = Math.abs(inp.move) < 0.99 ? 1 : Math.min(1, 0.45 + this.held / 0.12);
+      const vf = inp.soft ? Math.max(CFG.softSpeed, this.fallSpeed) : this.fallSpeed, y0 = p.y;
+      p.x += inp.move * CFG.moveSpeed * ramp * dt; p.y -= vf * dt;
+      if (p.rot) { const m = Math.sign(p.rot) * Math.min(Math.abs(p.rot), DEG60 / CFG.rotTime * dt); p.a += m; p.rot -= m; if (Math.abs(p.rot) < 1e-9) p.rot = 0; }
+      else if (!p.contact) { const t = Math.round(p.a / DEG60) * DEG60, d = t - p.a; p.a += Math.sign(d) * Math.min(Math.abs(d), 5 * dt); }
+      p.contact = this.pushOut(p, 6);
+      if (p.contact && y0 - p.y < vf * dt * 0.5) {
+        p.lock += dt * (inp.soft ? 6 : 1);
+        if (p.lock >= CFG.lockTime) this.release(vf);
+      }
+    }
+
+    /* ── 떨어지고 구르는 공 ──
+       원작 방식: 곧장 떨어지다가 공에 닿으면 그 비탈에 붙어 일정한 속도로 한 칸씩 내려가고,
+       처음 만나는 안정된 홈에서 바로 멈춘다. 튕기거나 비탈에서 떠오르지 않는다.
+       아래 공부터 차례로 갈 길을 정하므로 끼이거나 떨리는 일이 없다. */
+    route(b, x, y, cell, mates, probe) {
+      const pts = []; let len = 0, cx = x, cy = y, dir = 0;
+      const go = (nx, ny, v) => { len += Math.hypot(nx - cx, ny - cy); pts.push([nx, ny, v]); cx = nx; cy = ny; };
+      const open = c => valid(c[0], c[1]) && !this.has(c[0], c[1]);
+      for (let guard = 0; guard < 300; guard++) {
+        if (!cell) {
+          let top = 0.5, s = null;                  // 똑바로 떨어져 처음 닿는 곳
+          for (const q of this.grid.values()) {
+            const dx = Math.abs(cx - q.X / 2), sy = rowY(q.r); if (dx >= 0.9999 || sy >= cy - 1e-6) continue;
+            const t = Math.min(cy, sy + Math.sqrt(1 - dx * dx)); if (t > top) { top = t; s = q; }
+          }
+          if (cy - top > 1e-4) go(cx, top, CFG.terminal);
+          if (!s) {                                 // 바닥: 가장 가까운 빈 칸으로 밀려 들어간다
+            const g = b.grp, want = g && g.dock ? g.dock.X / 2 + Math.round(cx - g.dock.x0) : cx; let best = 0, bd = 99;
+            for (let X = 1; X <= 19; X += 2) if (!this.has(0, X)) { const d = Math.abs(X / 2 - want) - (dir && Math.sign(X / 2 - cx) === dir ? 0.01 : 0); if (d < bd) { bd = d; best = X; } }
+            if (g && !g.dock && !probe) g.dock = { X: best, x0: cx };
+            go(best / 2, 0.5, CFG.rollSpeed); return { pts, len, r: 0, X: best };
+          }
+          const dx = cx - s.X / 2, a = Math.abs(dx);
+          const side = a > 0.02 ? Math.sign(dx) : dir || (b.grp && b.grp.side) || (b.id & 1 ? 1 : -1);
+          const up = d => [s.r + 1, s.X + d], lat = d => [s.r, s.X + 2 * d];
+          let pick = a > 0.505 ? [lat(side), up(side), up(-side)] : [up(side), up(-side), lat(side), lat(-side)];
+          pick = pick.filter(open);
+          if (!pick.length) pick = [[s.r + 2, s.X]];
+          cell = pick[0];
+          /* 거의 꼭대기 한가운데라면 더 가까이 앉을 수 있는 쪽으로 */
+          if (!probe && a < 0.25 && pick.length > 1 && pick[1][0] === s.r + 1) {
+            const m = this.route(b, pick[0][0] === 0 ? cx : pick[0][1] / 2, rowY(pick[0][0]), pick[0], null, true), n = this.route(b, pick[1][1] / 2, rowY(pick[1][0]), pick[1], null, true);
+            if (n.len < m.len - 0.6) cell = pick[1];
+          }
+          if (a > 0.505 && cell[0] === s.r) {      // 공 옆구리를 타고 돌아 내려간다
+            const a0 = Math.atan2(cy - rowY(s.r), dx), a1 = side > 0 ? 0 : Math.PI, m = (a0 + a1) / 2; if (Math.abs(a0 - a1) > 0.5) go(s.X / 2 + Math.cos(m), rowY(s.r) + Math.sin(m), CFG.rollSpeed);
+          }
+          dir = Math.sign(cell[1] / 2 - cx) || dir;
+          go(cell[1] / 2, rowY(cell[0]), CFG.rollSpeed);
+        }
+        const [r, X] = cell;
+        if (this.stable(r, X)) return { pts, len, r, X };
+        const L = X === 1 || this.has(r - 1, X - 1), R = X === 19 || this.has(r - 1, X + 1);
+        /* 나란히 내려온 옆 공과 한 칸 빈 곳 위에서 서로 기대어 버틴다. 왼쪽 벽은 받침이 아니므로 진짜 공이 받칠 때만(아니면 loosen이 끝없이 되풀이된다) */
+        if (this.has(r - 1, X - 1) && !R && mates && open([r, X + 2]) && (X + 2 === 19 || this.has(r - 1, X + 3)) && mates.some(m => Math.abs(m.x - x - 1) < 0.02 && Math.abs(m.y - y) < 0.05)) return { pts, len, r, X };
+        if (L !== R) { dir = L ? 1 : -1; cell = [r - 1, X + dir]; go(cell[1] / 2, rowY(r - 1), CFG.rollSpeed); }
+        else cell = null;
+      }
+      throw new Error('route');
+    }
+    /* 공들의 갈 길과 멈출 칸을 아래쪽 공부터 정한다 */
+    launch(list, fromCell) {
+      list.sort((a, b) => Math.abs(a.y - b.y) > 0.01 ? a.y - b.y : a.x - b.x);
+      list.forEach((b, i) => {
+        const p = this.route(b, b.x, b.y, fromCell ? [b.r, b.X] : null, list.slice(i + 1), false);
+        b.pts = p.pts; b.r = p.r; b.X = p.X; b.st = 1; this.grid.set(key(p.r, p.X), b); this.movers.push(b);
+      });
+    }
+    stepMovers(dt) {
+      const M = this.movers; let done = false;
+      for (let i = 0; i < M.length; i++) {
+        const b = M[i], v = b.pts.length ? b.pts[0][2] : 0;
+        b.v = Math.min(v, b.v + CFG.gravity * dt);
+        let left = b.v * dt, x = b.x, y = b.y, n = 0;
+        while (left > 0 && n < b.pts.length) { const [tx, ty] = b.pts[n], d = Math.hypot(tx - x, ty - y); if (d <= left) { x = tx; y = ty; left -= d; n++; } else { x += (tx - x) * left / d; y += (ty - y) * left / d; left = 0; } }
+        let wait = false;                           // 앞서가는 공을 뚫고 지나가지 않는다
+        for (let k = 0; k < i && !wait; k++) { const a = M[k]; if (!a.pts.length) continue; const d = Math.hypot(x - a.x, y - a.y); wait = d < 0.95 && d < Math.hypot(b.x - a.x, b.y - a.y) - 1e-9; }
+        if (wait) { b.v = Math.max(4, b.v * 0.9); continue; }
+        b.rot -= (x - b.x) * 2; b.x = x; b.y = y; if (n) b.pts.splice(0, n);
+        if (!b.pts.length) { b.x = b.X / 2; b.y = rowY(b.r); b.v = 0; b.grp = null; done = true; }
+      }
+      if (done) { this.movers = M.filter(b => b.pts.length); this.emit('tick'); }
+    }
+    /* 받침을 잃은 공을 풀어 준다 */
+    loosen() {
+      const out = [];
+      for (let again = true; again;) {
+        again = false;
+        for (const [k, b] of this.grid) if (!this.stable(b.r, b.X)) { this.grid.delete(k); b.grp = null; b.v = 0; out.push(b); again = true; }
+      }
+      if (out.length && ++this.loops < 60) this.launch(out, true);   // 안전장치: 어떤 경우에도 차례가 멈추지 않게
+      else for (const b of out) this.grid.set(key(b.r, b.X), b);
+    }
+
+    /* ── 규칙 ── */
+    findMatches() {
+      const seen = new Set(), balls = new Set(), techs = [];
+      for (const b of this.grid.values()) {
+        if (seen.has(b)) continue;
+        const g = [b]; seen.add(b);
+        for (let i = 0; i < g.length; i++) for (const [dr, dX] of [[0, 2], [0, -2], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+          const n = this.grid.get(key(g[i].r + dr, g[i].X + dX));
+          if (n && n.c === b.c && !seen.has(n) && valid(g[i].r + dr, g[i].X + dX)) { seen.add(n); g.push(n); }
+        }
+        if (g.length < 6) continue;
+        g.forEach(q => balls.add(q));
+        const used = new Set();
+        for (const s of SHAPES) for (const q of g) {
+          const m = s.cells.map(([dr, dX]) => valid(q.r + dr, q.X + dX) ? this.grid.get(key(q.r + dr, q.X + dX)) : null);
+          if (m.every(n => n && n.c === b.c && !used.has(n))) { m.forEach(n => used.add(n)); techs.push({ type: s.type, inv: !!s.inv, dir: s.dir || 0, c: b.c, ids: m.map(n => n.id), x: m.reduce((t, n) => t + n.x, 0) / 6, y: m.reduce((t, n) => t + n.y, 0) / 6 }); }
+        }
+      }
+      const cols = new Set(techs.map(t => t.c));   // 기술에 성공하면 그 색 공이 전부 사라진다
+      if (cols.size) for (const b of this.grid.values()) if (cols.has(b.c)) balls.add(b);
+      return { balls: [...balls], techs };
+    }
+    receive(atk) { this.incoming.push({ ...atk, born: this.time, ready: this.time + CFG.attackTravel }); }
+    resolve() {
+      const m = this.findMatches();
+      if (m.balls.length) {
+        this.clearing = { balls: m.balls, techs: m.techs, T: m.techs.length ? CFG.clearTech : CFG.clearPlain };
+        this.phase = 'clear'; this.pt = 0;
+        if (m.techs.length) for (const t of m.techs) this.emit('tech', t); else this.emit('clear', { n: m.balls.length });
+        return;
+      }
+      for (const b of this.grid.values()) if (b.r >= ROWS) { this.phase = 'dead'; this.dead = true; this.pt = 0; this.emit('dead'); return; }
+      /* 차례가 끝났다 → 이제야 받은 공격이 떨어진다 */
+      if (!this.tookGarbage) {
+        const now = this.incoming.filter(a => a.ready <= this.time);
+        if (now.length) { this.incoming = this.incoming.filter(a => a.ready > this.time); this.tookGarbage = true; this.beginGarbage(now); return; }
+      }
+      this.phase = 'spawn'; this.pt = 0;
+    }
+    beginGarbage(list) {
+      const out = [], R = this.grand, col = () => (R() * 5) | 0; let y = LINE + 1.1;
+      for (const a of list) {
+        if (a.type === 'str') {                    // 아래 10 + 위 9 = 19개, 같은 색이 위아래로 짝
+          const p = [0, 1, 2, 3, 4]; for (let i = 4; i; i--) { const j = (R() * (i + 1)) | 0; [p[i], p[j]] = [p[j], p[i]]; }
+          for (let i = 0; i < 10; i++) out.push([p[i % 5], 0.5 + i, y]);
+          for (let i = 0; i < 9; i++) out.push([p[i % 5], 1 + i, y + H3]);
+          y += CFG.garbGap; continue;
+        }
+        const lanes = []; while (lanes.length < 6) { const l = [1.6, 5, 8.4]; while (l.length) lanes.push(l.splice((R() * l.length) | 0, 1)[0]); }
+        for (let g = 0; g < (a.type === 'hex' ? 6 : 4); g++) {
+          const cx = Math.max(1.5, Math.min(8.5, lanes[g] + (R() - 0.5) * 0.9));
+          const pts = a.type === 'hex' ? [0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * DEG60), Math.sin(i * DEG60) + H3])
+            : a.inv ? [[0, 0], [-.5, H3], [.5, H3], [-1, 2 * H3], [0, 2 * H3], [1, 2 * H3]]
+              : [[-1, 0], [0, 0], [1, 0], [-.5, H3], [.5, H3], [0, 2 * H3]];
+          for (const [dx, dy] of pts) out.push([col(), cx + dx, y + dy]);
+          y += CFG.garbGap;
+        }
+      }
+      const side = R() < 0.5 ? 1 : -1; this.garb = out.map(([c, x, yy]) => { const b = this.ball(c, x, yy, 0, -CFG.terminal); b.grp = { side, dock: null }; return b; });
+      this.phase = 'garbage'; this.pt = 0; this.emit('garbage', { list: list.map(a => ({ type: a.type, inv: a.inv })) });
+    }
+    step(dt) {
+      if (this.phase === 'wait' || this.phase === 'dead') { this.pt += dt; return; }
+      this.time += dt; this.pt += dt;
+      const e = Math.exp(-dt * 17);
+      for (const b of this.grid.values()) if (b.ox || b.oy) { b.ox *= e; b.oy *= e; if (Math.abs(b.ox) + Math.abs(b.oy) < 1e-3) b.ox = b.oy = 0; }
+      switch (this.phase) {
+        case 'spawn': if (this.pt >= CFG.spawnDelay) this.spawn(); break;
+        case 'ctrl': this.stepPiece(dt); break;
+        case 'settle':
+          if (this.movers.length) { this.stepMovers(dt); this.pt = 0; if (!this.movers.length) this.loosen(); }
+          else if (this.pt > 0.14) { this.loops = 0; this.resolve(); }
+          break;
+        case 'clear':
+          if (this.pt >= this.clearing.T) {
+            this.emit('burst', { balls: this.clearing.balls.map(b => [b.x, b.y, b.c]) });
+            for (const b of this.clearing.balls) this.grid.delete(key(b.r, b.X));
+            this.clearing = null; this.loosen(); this.phase = 'settle'; this.pt = 0;
+          } break;
+        case 'garbage':
+          if (this.pt >= CFG.garbForm) { this.launch(this.garb, false); this.garb = null; this.phase = 'settle'; this.pt = 0; this.emit('drop'); }
+          break;
+      }
+    }
+    advance(sec) { this.acc += sec; while (this.acc >= STEP) { this.acc -= STEP; this.step(STEP); } }
+
+    /* 화면·네트워크용 상태. 공 = [id, 색, x, y, 상태] 상태: 0 보통 1 사라지는 중 2 기술 모양 3 만들어지는 중 */
+    view(guide = true) {
+      const balls = [], cl = this.clearing, set = cl && new Set(cl.balls), ids = cl && new Set(cl.techs.flatMap(t => t.ids));
+      for (const b of this.grid.values()) balls.push([b.id, b.c, b.x + b.ox, b.y + b.oy, set && set.has(b) ? (ids.has(b.id) ? 2 : 1) : 0, b.rot]);
+      if (this.garb) for (const b of this.garb) balls.push([b.id, b.c, b.x, b.y, 3, 0]);
+      const p = this.piece, piece = p ? this.pieceBalls().map(b => [b.id, b.c, b.x, b.y]) : null;
+      let ghost = null;
+      if (p && guide) { const q = { ...p, y: this.dropY() }; ghost = this.pieceBalls(q).map(b => [b.c, b.x, b.y]); }
+      return { balls, piece, ghost, next: this.next, phase: this.phase, u: cl ? this.pt / cl.T : this.phase === 'garbage' ? this.pt / CFG.garbForm : this.phase === 'dead' ? this.pt : 0,
+        tech: cl ? cl.techs : [],
+        incoming: this.incoming.map(a => ({ type: a.type, inv: !!a.inv, k: Math.min(1, (this.time - a.born) / CFG.attackTravel) })) };
+    }
+  }
+
+  /* 공격·상쇄 장부. 두 컴퓨터의 신호가 엇갈려도 양쪽이 같은 결론을 낸다.
+     send(msg)로 보내고, 상대가 보낸 msg는 recv(msg)에 넣는다. */
+  class Duel {
+    constructor(board, send, fx = () => {}) { this.board = board; this.send = send; this.fx = fx; this.n = 0; this.seen = 0; this.out = []; }
+    tech(t) {
+      const n = ++this.n, q = this.board.incoming;
+      if (q.length) {                              // 아직 안 떨어진 공격이 있으면 가장 오래된 것과 상쇄
+        const k = q.shift(); this.fx('cancel', { mine: t, theirs: k });
+        this.send({ t: 'tech', n, type: t.type, inv: t.inv, c: t.c, cancels: k.n, seen: this.seen });
+      } else {
+        this.out.push({ n, type: t.type, inv: t.inv }); this.fx('attack', t);
+        this.send({ t: 'tech', n, type: t.type, inv: t.inv, c: t.c, cancels: 0, seen: this.seen });
+      }
+    }
+    recv(m) {
+      this.seen = m.n;
+      if (m.cancels) { this.out = this.out.filter(a => a.n !== m.cancels); this.fx('cancelled', m); return; }
+      const i = this.out.findIndex(a => a.n > m.seen);   // 상대가 내 공격을 보기 전에 보낸 공격 = 동시에 공격 → 상쇄
+      if (i >= 0) { this.out.splice(i, 1); this.fx('cancelled', m); return; }
+      this.board.receive({ n: m.n, type: m.type, inv: m.inv, c: m.c }); this.fx('incoming', m);
+    }
+  }
+  return { Board, Duel, CFG, LINE, ROWS, COLS, H3, rowY, key, valid, SHAPES, STEP };
+})();
+</script>
+<script>
+{
+const { Board, Duel, CFG, LINE, COLS, H3 } = SixBall;
+const $ = id => document.getElementById(id);
+const store = { get(k, d) { try { return localStorage.getItem('six.' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('six.' + k, v); } catch {} } };
+const COL = [['#ff3b55', '#7d0620', '#ffc2c9'], ['#2f8dff', '#06297f', '#bfe0ff'], ['#27d36b', '#04552a', '#c5ffd9'], ['#ffc21f', '#8a4a00', '#fff1b8'], ['#b24dff', '#43068a', '#ebcdff']];
+const TNAME = { hex: '헥사곤!', pyr: '피라미드!', str: '스트레이트!' };
+const EDGE = ['#35d6ff', '#ff4fb4'];
+const FONT = '"Black Han Sans","Malgun Gothic",sans-serif';
+let guide = store.get('guide', '1') === '1', sound = store.get('sound', '1') === '1';
+
+/* ───────── 소리 ───────── */
+let AC = null, master = null;
+function wake() { if (AC) { if (AC.state === 'suspended') AC.resume(); return; } try { AC = new AudioContext(); master = AC.createGain(); master.gain.value = 0.22; master.connect(AC.destination); } catch {} }
+function tone(f, t = 0, d = 0.12, type = 'sine', v = 1, to = 0) {
+  if (!AC || !sound) return; const o = AC.createOscillator(), g = AC.createGain(), s = AC.currentTime + t;
+  o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + d);
+  g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(v, s + 0.006); g.gain.exponentialRampToValueAtTime(0.001, s + d);
+  o.connect(g).connect(master); o.start(s); o.stop(s + d + 0.02);
+}
+let lastTick = 0;
+const SFX = {
+  rotate: () => tone(620, 0, 0.05, 'triangle', 0.35), hard: () => tone(240, 0, 0.12, 'square', 0.3, 70),
+  tick: () => { const n = performance.now(); if (n - lastTick > 35) { lastTick = n; tone(900 + Math.random() * 500, 0, 0.045, 'sine', 0.3); } },
+  clear: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.18, 'triangle', 0.6)),
+  tech: t => (t.type === 'hex' ? [392, 523, 659, 784, 1047, 1319] : t.type === 'pyr' ? [392, 494, 587, 784, 988] : [440, 554, 659, 880]).forEach((f, i) => { tone(f, i * 0.09, 0.4, 'triangle', 0.7); tone(f * 2, i * 0.09, 0.25, 'sine', 0.25); }),
+  incoming: () => [300, 240, 300, 240].forEach((f, i) => tone(f, i * 0.12, 0.12, 'sawtooth', 0.28)),
+  cancel: () => { tone(1500, 0, 0.5, 'triangle', 0.7, 300); tone(300, 0, 0.5, 'triangle', 0.7, 1500); },
+  garbage: () => tone(160, 0, 0.7, 'sawtooth', 0.3, 60), dead: () => [392, 330, 262, 196].forEach((f, i) => tone(f, i * 0.18, 0.35, 'square', 0.35)),
+  count: () => tone(660, 0, 0.12, 'square', 0.35), go: () => tone(1100, 0, 0.4, 'square', 0.4),
+};
+
+/* ───────── 화면 ───────── */
+const cv = $('cv'), main = cv.getContext('2d', { alpha: false }); let g = main;
+/* 자주 안 바뀌는 것(밤하늘·테두리·글자)은 base에 그려 두고 통째로 옮긴다. sky는 하늘색 바탕, pool은 물에 비칠 부분의 사본 */
+const layer = o => { const c = document.createElement('canvas'); return [c, c.getContext('2d', o)]; };
+const [base, baseG] = layer({ alpha: false }), [sky, skyG] = layer({ alpha: false }), [pool, poolG] = layer({ alpha: false }), [atlas, atlasG] = layer(), [ashes, ashesG] = layer();
+const on = (ctx, f) => { const o = g; g = ctx; try { f(); } finally { g = o; } };
+if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+let touch = matchMedia('(pointer:coarse)').matches, slow = 0;   // slow: 기기가 버거우면 0→2로 올라가며 해상도를 낮춘다
+const padOn = () => touch && mode === 'online';
+let W = 0, H = 0, U = 40, DPR = 1, OX = [0, 0], FY = 0, spr = [], cell = 0, baseKey = '', baseAt = 0, skyHue = -1, poolN = 0;
+function resize() {
+  DPR = Math.min(devicePixelRatio || 1, (touch ? [1.5, 1.25, 1] : [2, 1.5, 1])[slow]); W = innerWidth; H = innerHeight; cv.width = base.width = Math.round(W * DPR); cv.height = base.height = Math.round(H * DPR);
+  sky.width = Math.ceil(W / 6); sky.height = Math.ceil(H / 6); document.body.classList.toggle('touch', touch);
+  const strip = padOn() ? Math.max(90, Math.min(210, H * 0.21)) : 0, gap = 1.7;            // strip: 터치 버튼 자리
+  U = strip ? Math.min(W / 28.6, (H - strip) / 15) : Math.min(W / 28.6, H / 16.4); OX = [W / 2 - (gap / 2 + COLS) * U, W / 2 + gap / 2 * U];
+  FY = strip ? (H - strip - 15 * U) / 2 + 14.6 * U : H / U > 18 ? H / 2 + 6.6 * U : H - 1.75 * U;
+  $('pad').hidden = !strip; $('pad').style.height = strip + 'px';
+  makeSprites(); baseKey = ''; skyHue = -1; poolN = 0;
+  Object.assign($('emos').style, { left: OX[0] - 3.2 * U + 'px', top: FY - (strip ? 5.6 : 2.75) * U + 'px', width: 2.7 * U + 'px', fontSize: Math.max(11, U * (strip ? 0.85 : 0.5)) + 'px' });
+}
+/* 색마다 무늬를 달리해 색을 구별하기 어려워도 알아볼 수 있게 한다. 무늬는 구르고, 광택은 제자리 */
+function makeSprites() {
+  const n = Math.max(16, Math.round(U * DPR)), S = n + 4;
+  const make = f => { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'); x.translate(S / 2, S / 2); x.scale(n / 2, n / 2); f(x); return c; };
+  spr = COL.map(([m, d, l], i) => ({
+    s: S / n,
+    pat: make(x => {
+      x.beginPath(); x.arc(0, 0, 0.98, 0, 7); x.fillStyle = m; x.fill(); x.clip(); x.fillStyle = d; x.strokeStyle = d; x.globalAlpha = 0.62; x.lineWidth = 0.2;
+      if (i === 0) for (let a = -3; a < 3; a++) for (let b = -3; b < 3; b++) { if ((a + b) & 1) x.fillRect(a * 0.4, b * 0.4, 0.4, 0.4); }
+      if (i === 1) for (let k = -1; k < 2; k++) { x.beginPath(); for (let q = -1.1; q <= 1.1; q += 0.1) x.lineTo(q, k * 0.58 + Math.sin(q * 3.2) * 0.2); x.stroke(); }
+      if (i === 2) { x.lineWidth = 0.15; for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; x.beginPath(); x.moveTo(0.42 * Math.cos(a), 0.42 * Math.sin(a)); x.lineTo(0.42 * Math.cos(a + 1.0472), 0.42 * Math.sin(a + 1.0472)); x.moveTo(0.42 * Math.cos(a), 0.42 * Math.sin(a)); x.lineTo(1.1 * Math.cos(a), 1.1 * Math.sin(a)); x.stroke(); } }
+      if (i === 3) for (let k = -1; k < 2; k++) x.fillRect(-1, k * 0.56 - 0.11, 2, 0.22);
+      if (i === 4) for (let k = -1; k < 2; k++) { x.beginPath(); x.moveTo(-1, k * 0.6 + 0.22); x.lineTo(-0.5, k * 0.6 - 0.22); x.lineTo(0, k * 0.6 + 0.22); x.lineTo(0.5, k * 0.6 - 0.22); x.lineTo(1, k * 0.6 + 0.22); x.stroke(); }
+    }),
+    gloss: make(x => {
+      let r = x.createRadialGradient(-0.25, -0.35, 0.1, 0, 0, 1); r.addColorStop(0, '#fff3'); r.addColorStop(0.55, '#0000'); r.addColorStop(0.92, d + 'c0'); r.addColorStop(1, d);
+      x.beginPath(); x.arc(0, 0, 0.98, 0, 7); x.fillStyle = r; x.fill();
+      r = x.createRadialGradient(0.25, 0.62, 0, 0.25, 0.62, 0.55); r.addColorStop(0, l + '88'); r.addColorStop(1, l + '00'); x.fillStyle = r; x.fill();
+      x.beginPath(); x.ellipse(-0.32, -0.48, 0.34, 0.2, -0.6, 0, 7); x.fillStyle = '#ffffffc8'; x.fill();
+    }),
+    ring: make(x => { x.beginPath(); x.arc(0, 0, 0.78, 0, 7); x.lineWidth = 0.2; x.strokeStyle = l; x.stroke(); }),
+    glow: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(0.25, l); r.addColorStop(0.5, m + '99'); r.addColorStop(1, m + '00'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return c; })(),
+  }));
+  cell = S; for (const c of [atlas, ashes]) { c.width = S * ROT; c.height = S * 5; }
+  spr.forEach((p, i) => { for (let k = 0; k < ROT; k++) { atlasG.setTransform(1, 0, 0, 1, (k + 0.5) * S, (i + 0.5) * S); atlasG.rotate(k * 2 * Math.PI / ROT); atlasG.drawImage(p.pat, -S / 2, -S / 2); atlasG.setTransform(1, 0, 0, 1, k * S, i * S); atlasG.drawImage(p.gloss, 0, 0); } });
+  const a = ashesG; a.globalCompositeOperation = 'source-over'; a.drawImage(atlas, 0, 0); a.globalCompositeOperation = 'saturation'; a.fillStyle = '#808080'; a.fillRect(0, 0, ashes.width, ashes.height);   // 졌을 때 쓰는 잿빛 공
+  a.globalCompositeOperation = 'source-over'; a.fillStyle = '#00000059'; a.fillRect(0, 0, ashes.width, ashes.height); a.globalCompositeOperation = 'destination-in'; a.drawImage(atlas, 0, 0);
+}
+const ROT = 36;
+const px = (s, x) => OX[s] + x * U, py = y => FY - y * U;
+function drawBall(X, Y, c, rot = 0, k = 1, a = 1, img = atlas) {
+  const d = U * k * spr[c].s, n = ((Math.round(rot * ROT / (2 * Math.PI)) % ROT) + ROT) % ROT; g.globalAlpha = a; g.drawImage(img, n * cell, c * cell, cell, cell, X - d / 2, Y - d / 2, d, d); g.globalAlpha = 1;
+}
+function drawGlow(X, Y, c, k, a) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; const d = U * k; g.drawImage(spr[c].glow, X - d / 2, Y - d / 2, d, d); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+function drawRing(X, Y, c, k, a) { const d = U * k * spr[c].s; g.globalAlpha = a; g.drawImage(spr[c].ring, X - d / 2, Y - d / 2, d, d); g.globalAlpha = 1; }
+
+/* 밤하늘과 물 */
+const stars = Array.from({ length: 130 }, () => [Math.random(), Math.random() * 0.86, Math.random(), Math.random() * 6]);
+let hue = 235, hueT = 235;
+function drawBack(t, dt) {
+  hue += (hueT - hue) * Math.min(1, dt * 0.6); const wy = FY + 0.32 * U;
+  if (Math.abs(hue - skyHue) > 0.5) {                  // 번지는 색뿐이라 작게 그려 늘려도 똑같다
+    skyHue = hue; const c = skyG; c.setTransform(sky.width / W, 0, 0, sky.height / H, 0, 0); let r = c.createLinearGradient(0, 0, 0, wy);
+    r.addColorStop(0, `hsl(${hue}, 60%, 4%)`); r.addColorStop(1, `hsl(${hue}, 65%, 11%)`); c.fillStyle = r; c.fillRect(0, 0, W, H);
+    for (const [x, y, z, k] of [[0.2, 0.35, 0.5, 0], [0.8, 0.5, 0.45, 40], [0.52, 0.12, 0.35, -30]]) { r = c.createRadialGradient(x * W, y * H, 0, x * W, y * H, z * W * 0.6); r.addColorStop(0, `hsla(${hue + k}, 80%, 40%, .28)`); r.addColorStop(1, `hsla(${hue + k}, 80%, 30%, 0)`); c.fillStyle = r; c.fillRect(0, 0, W, H); }
+  }
+  g.drawImage(sky, 0, 0, W, H); g.fillStyle = `hsl(${hue + 40}, 90%, 85%)`;
+  for (const s of stars) { g.globalAlpha = 0.25 + 0.5 * Math.abs(Math.sin(t * 0.6 + s[3])); const q = 1 + s[2] * 1.6; g.fillRect(s[0] * W, s[1] * wy, q, q); } g.globalAlpha = 1;
+  g.fillStyle = `hsl(${hue}, 70%, 5%)`; g.fillRect(0, wy, W, H - wy);
+}
+function drawWater(t) {                               // 보드 아래쪽을 뒤집어 비춘다
+  const wy = FY + 0.32 * U, h = Math.min(H - wy, 4.5 * U); if (h < 6) return;
+  const st = touch ? 6 : 4, n = Math.ceil(h / st), top = Math.max(0, wy - h * 1.5 - 12), q = touch ? 0.5 : 1, hh = wy - top;
+  /* 화면을 자기 자신에게 여러 번 베끼면 사파리가 매번 전체를 복사해 느려진다. 사본을 한 번만 뜨고 거기서 오려 쓴다 */
+  if (pool.width !== Math.ceil(W * q) || pool.height !== Math.ceil(hh * q)) { pool.width = Math.ceil(W * q); pool.height = Math.ceil(hh * q); poolN = 0; }
+  if (poolN++ % (touch ? 4 : 1) === 0) poolG.drawImage(cv, 0, top * DPR, W * DPR, hh * DPR, 0, 0, pool.width, pool.height);
+  g.globalAlpha = 0.5;
+  for (let i = 0; i < n; i++) { const y = i * st, sy = wy - 2 - y * 1.5 - st - top; if (sy < 0) break; const dx = Math.sin(t * 2.2 + y * 0.19) * (1 + y * 0.11); g.drawImage(pool, 0, sy * q, pool.width, (st + 1) * q, dx, wy + y, W, st + 0.5); }
+  g.globalAlpha = 1; const r = g.createLinearGradient(0, wy, 0, wy + h); r.addColorStop(0, '#05030d00'); r.addColorStop(1, '#05030dee'); g.fillStyle = r; g.fillRect(0, wy, W, H - wy);
+}
+function neon(x1, y1, x2, y2, c) {
+  g.lineCap = 'round'; g.strokeStyle = c; g.globalAlpha = 0.16; g.lineWidth = U * 0.42; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  g.globalAlpha = 0.45; g.lineWidth = U * 0.2; g.stroke(); g.globalAlpha = 1; g.lineWidth = U * 0.1; g.stroke(); g.strokeStyle = '#fffa'; g.lineWidth = U * 0.035; g.stroke();
+}
+function text(s, x, y, size, col = '#fff', a = 1, edge = '#0a0520') {
+  g.globalAlpha = a; g.font = `${size}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * 0.2; g.strokeStyle = edge; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); g.globalAlpha = 1;
+}
+
+/* 불꽃 */
+let parts = [], pops = [];
+function spark(X, Y, c, n, sp, life = 0.7) { for (let i = 0; i < n && parts.length < (touch ? 260 : 900); i++) { const a = Math.random() * 7, v = sp * (0.3 + Math.random()); parts.push({ x: X, y: Y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, c, t: 0, T: life * (0.5 + Math.random() * 0.7), k: 0.16 + Math.random() * 0.2 }); } }
+const outline = t => t.type === 'hex' ? [0, 1, 2, 3, 4, 5, 6].map(i => [Math.cos(i * Math.PI / 3), Math.sin(i * Math.PI / 3)])
+  : t.type === 'pyr' ? (t.inv ? [[-1, .7], [1, .7], [0, -1], [-1, .7]] : [[-1, -.7], [1, -.7], [0, 1], [-1, -.7]])
+    : t.dir ? [[-.55 * t.dir, -.95], [.55 * t.dir, .95]] : [[-1.1, 0], [1.1, 0]];
+function techFx(s, t) {                                // 완성한 모양을 크게 그려 상대에게 날린다
+  pops.push({ s, kind: 'tech', t: 0, T: 1.9, d: t });
+}
+function drawFx(dt) {
+  g.globalCompositeOperation = 'lighter';
+  parts = parts.filter(p => (p.t += dt) < p.T);
+  for (const p of parts) { p.vy += (p.to ? 0 : 5 * U) * dt; p.x += p.vx * dt; p.y += p.vy * dt; const a = 1 - p.t / p.T, d = p.k * U * 2.2; g.globalAlpha = a; g.drawImage(spr[p.c].glow, p.x - d / 2, p.y - d / 2, d, d); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+  pops = pops.filter(p => (p.t += dt) < p.T);
+  for (const p of pops) {
+    const u = p.t / p.T;
+    if (p.kind === 'tech') {
+      const o = outline(p.d), cx = px(p.s, 5), cy = py(6.4), R = U * 2.7 * Math.min(1, p.t * 5);
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, (1 - u) * 2.2); g.lineJoin = 'round'; g.lineCap = 'round';
+      for (const [w, col] of [[0.7, COL[p.d.c][0] + '40'], [0.3, COL[p.d.c][0]], [0.1, '#fff']]) { g.lineWidth = w * U; g.strokeStyle = col; g.beginPath(); for (const [x, y] of o) g.lineTo(cx + x * R, cy - y * R); g.stroke(); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      if (Math.random() < 0.8) { const i = (Math.random() * (o.length - 1)) | 0, q = Math.random(); spark(cx + (o[i][0] * q + o[i + 1][0] * (1 - q)) * R, cy - (o[i][1] * q + o[i + 1][1] * (1 - q)) * R, p.d.c, 2, U * 2, 0.6); }
+      const k = 1 + 0.35 * Math.max(0, 1 - p.t * 6); text(TNAME[p.d.type], cx, py(1.1), U * 1.35 * k, '#fff', Math.min(1, (1 - u) * 4), COL[p.d.c][1]);
+    } else if (p.kind === 'bolt') {
+      if (p.t < 0) continue; const q = Math.min(1, u), x = p.x0 + (p.x1 - p.x0) * q, y = p.y0 + (p.y1 - p.y0) * q - Math.sin(q * Math.PI) * U * 1.2; drawGlow(x, y, p.c, 3, 1); spark(x, y, p.c, 3, U * 1.5, 0.45);
+    } else if (p.kind === 'cancel') {
+      const k = 1 + 0.5 * Math.max(0, 1 - p.t * 5); text('상쇄!', W / 2, py(LINE + 1.7), U * 1.7 * k, '#fff', Math.min(1, (1 - u) * 4), '#5b1fc4');
+    } else if (p.kind === 'hard') { g.globalAlpha = (1 - u) * 0.5; const x = px(p.s, p.x), r = g.createLinearGradient(0, py(p.y + 6), 0, py(p.y)); r.addColorStop(0, '#fff0'); r.addColorStop(1, '#fff'); g.fillStyle = r; g.fillRect(x - U * 0.9, py(p.y + 6), U * 1.8, 6 * U); g.globalAlpha = 1; }
+  }
+}
+function bolt(s, c, delay = 0.9) { const to = 1 - s; pops.push({ kind: 'bolt', t: -delay, T: 0.5, x0: px(s, 5), y0: py(6.4), x1: px(to, 5), y1: py(LINE + 1.6), c }); }
+
+/* 받은 공격 예고: 떨어질 모양 그대로. 헥사곤·피라미드는 실제 크기로 서로 다른 높이에 띄운다 */
+const RING6 = [0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * Math.PI / 3), Math.sin(i * Math.PI / 3)]), PYR6 = [[-1, -H3], [0, -H3], [1, -H3], [-.5, 0], [.5, 0], [0, H3]];
+function drawIncoming(s, all) {
+  const list = all.filter(a => a.k >= 0.98).slice(0, 3); if (!list.length) return;
+  const now = performance.now(), pulse = 0.75 + 0.25 * Math.sin(now / 160);
+  const dot = (x, y, k) => { drawGlow(px(s, x), py(y), 3, k * 1.7, 0.3 * pulse); drawRing(px(s, x), py(y), 3, k, pulse); };
+  const rows = list.filter(a => a.type === 'str'), big = list.filter(a => a.type !== 'str');
+  if (big.length) {
+    const two = rows.length === 2 ? [[2.8, 3.4, 0.44], [7.2, 3.55, 0.44]] : rows.length ? [[2.6, 2.75, 0.62], [7.4, 3.05, 0.62]] : s ? [[2.3, 1.55, 1], [7.7, 2.25, 1]] : [[2.3, 2.25, 1], [7.7, 1.55, 1]];   // 높은 쪽은 화면 바깥(가운데 버튼과 안 겹치게)
+    const same = big.every(a => a.type === big[0].type && a.inv === big[0].inv), at = !rows.length && (big.length === 3 || big.length === 2 && same) ? [[1.75, 1.6, 1], [8.25, 1.7, 1], [5, 2.55, 1]] : two;
+    at.forEach(([cx, cy, k], n) => { const a = big[n % big.length], yy = LINE + cy + 0.07 * Math.sin(now / 420 + n * 2.2); for (const [x, y] of a.type === 'hex' ? RING6 : PYR6) dot(cx + x * k, yy + (a.inv ? -y : y) * k, k); });
+  }
+  rows.forEach((a, row) => { const y0 = LINE + 0.75 + row * 1.15, k = list.length > 1 ? 0.55 : 0.92; for (let i = 0; i < 10; i++) dot(5 + (i - 4.5) * k, y0, k); for (let i = 0; i < 9; i++) dot(5 + (i - 4) * k, y0 + k * H3, k); });
+}
+/* 보드 테두리·글자(base에 그린다) */
+function drawFrame(s, label, dead, high) {
+  const x0 = OX[s] - 0.1 * U, x1 = OX[s] + (COLS + 0.1) * U, top = py(LINE), fl = FY + 0.08 * U;
+  g.fillStyle = '#04020ab0'; g.fillRect(x0, top, x1 - x0, fl - top);
+  neon(x0, top, x0, fl, EDGE[s]); neon(x1, top, x1, fl, EDGE[s]); neon(x0, fl, x1, fl, EDGE[s]);
+  neon(x0, top, x1, top, dead ? '#ff2038' : high ? '#ff6a78' : '#d9d6e6');
+  /* 다음 조각 */
+  const nx = s ? OX[1] + 11.85 * U : OX[0] - 1.85 * U, ny = py(LINE + 0.9);
+  g.strokeStyle = '#ffffff55'; g.lineWidth = 2; g.beginPath(); g.roundRect(nx - 1.35 * U, ny - 1.25 * U, 2.7 * U, 2.5 * U, U * 0.25); g.stroke();
+  text('다음', nx, ny + 1.75 * U, U * 0.55, '#fff', 0.85); text(label, nx, ny + 3 * U, U * 0.72, EDGE[s]); text(`${wins[s]}승`, nx, ny + 3.95 * U, U * 0.6, '#fff', 0.9);
+  if (!padOn() && (s === 0 || mode !== 'online')) (s ? ['K', 'L'] : ['F', 'V']).forEach((k, i) => {
+    const y = ny + (5.5 + i * 2) * U, on = performance.now() - spun[s][i] < 180, r = U * 0.34, ax = nx - U * 0.62, d = i ? 1 : -1;
+    g.globalAlpha = on ? 1 : 0.6; g.strokeStyle = g.fillStyle = on ? '#ffe04a' : '#fff'; g.lineWidth = Math.max(2, U * 0.08); g.lineCap = 'round';
+    g.beginPath(); g.arc(ax, y, r, -Math.PI / 2 + d * 0.9, -Math.PI / 2 + d * 5.6, d < 0); g.stroke();
+    const e = -Math.PI / 2 + d * 5.6, ex = ax + r * Math.cos(e), ey = y + r * Math.sin(e), tx = -Math.sin(e) * d, ty = Math.cos(e) * d, w = U * 0.2;
+    g.beginPath(); g.moveTo(ex + tx * w * 1.3, ey + ty * w * 1.3); g.lineTo(ex - ty * w, ey + tx * w); g.lineTo(ex + ty * w, ey - tx * w); g.fill();
+    g.beginPath(); g.roundRect(nx + U * 0.1, y - U * 0.45, U * 0.9, U * 0.9, U * 0.18); g.lineWidth = 2; g.stroke(); g.globalAlpha = 1;
+    text(k, nx + U * 0.55, y, U * 0.55, on ? '#ffe04a' : '#fff'); text(i ? '오른쪽 회전' : '왼쪽 회전', nx, y + U * 0.85, U * 0.42, '#fff', 0.8);
+  });
+}
+function drawBoard(s, v, t) {
+  if (!v) return; const dead = v.phase === 'dead', nx = s ? OX[1] + 11.85 * U : OX[0] - 1.85 * U, ny = py(LINE + 0.9);
+  if (v.next && v.phase !== 'wait') [[0, 0.52], [-0.45, -0.26], [0.45, -0.26]].forEach(([a, b], i) => drawBall(nx + a * U, ny - b * U, v.next[i], 0, 0.88));
+  if (v.ghost) for (const [c, x, y] of v.ghost) drawBall(px(s, x), py(y), c, 0, 0.96, 0.3);
+  drawIncoming(s, v.incoming);
+  const gray = dead ? Math.min(1, v.u / 1.2) : 0;
+  const blink = 0.5 + 0.5 * Math.sin(t * 22), tech = v.tech.length > 0;
+  for (const [, c, x, y, st, rot] of v.balls) {
+    const X = px(s, x), Y = py(y); if (Y < -U) continue;
+    if (st === 0) { if (gray < 1) drawBall(X, Y, c, rot); if (gray) drawBall(X, Y, c, rot, 1, gray, ashes); continue; }
+    if (st === 3) { drawGlow(X, Y, c, 1.5, 0.5 * v.u); if (v.u < 0.6) drawRing(X, Y, c, 0.4 + v.u, v.u); else drawBall(X, Y, c, 0, 1, (v.u - 0.6) * 2.5); continue; }
+    const end = tech ? 0.8 : 0.45;                     // 빛나다가 → 고리로 줄어들며 터진다
+    if (v.u < end) { drawBall(X, Y, c, rot); drawGlow(X, Y, c, st === 2 ? 2 : 1.5, st === 2 ? 0.75 + 0.25 * blink : tech ? 0.3 + 0.4 * blink : v.u * 1.6); }
+    else { const q = (v.u - end) / (1 - end); drawRing(X, Y, c, 1 - q * 0.55, 1); drawGlow(X, Y, c, 1.1, 0.5 * (1 - q)); }
+  }
+  if (v.piece) for (const [, c, x, y] of v.piece) { drawGlow(px(s, x), py(y), c, 1.9, 0.45); drawBall(px(s, x), py(y), c, v.pa || 0); }
+}
+
+/* ───────── 경기 ───────── */
+const spun = [[0, 0], [0, 0]];
+let mode = 'menu', B = [null, null], D = [null, null], wins = [0, 0], count = 0, paused = false, result = null, resultAt = 0;
+let net = null, remote = null, readyMe = false, readyYou = false, round = 0;
+const SPAWNHUE = [235, 285, 150, 330, 28, 200];
+function fxFor(s) {                                    // 보드에서 일어난 일을 소리와 불꽃으로
+  return (n, d) => {
+    if (n === 'burst') for (const [x, y, c] of d.balls) spark(px(s, x), py(y), c, 7, U * 3.4);
+    else if (n === 'hard') pops.push({ s, kind: 'hard', t: 0, T: 0.25, x: d.x, y: d.y });
+    else if (n === 'tech') { techFx(s, d); hueT = SPAWNHUE[(Math.random() * 6) | 0]; }
+    if (SFX[n]) SFX[n](d);
+  };
+}
+function duelFx(s) {
+  return (n, d) => {
+    if (n === 'attack') bolt(s, d.c);
+    if (n === 'cancel' || n === 'cancelled') { if (n === 'cancel' || mode === 'online') { pops.push({ kind: 'cancel', t: 0, T: 1.5 }); SFX.cancel(); spark(W / 2, py(LINE + 1.7), 4, 60, U * 6, 1); spark(W / 2, py(LINE + 1.7), 1, 60, U * 6, 1); } }
+    if (n === 'incoming') SFX.incoming();
+  };
+}
+function begin(seed) {
+  parts = []; pops = []; result = null; remote = mode === 'online' ? new Remote() : null; held.fill(false); paused = false;
+  for (const s of mode === 'online' ? [0] : [0, 1]) {
+    const fx = fxFor(s);
+    B[s] = new Board(seed, (n, d) => { fx(n, d); if (n === 'tech') D[s].tech(d); if (net && ['burst', 'hard', 'tech', 'garbage', 'dead', 'clear'].includes(n)) net.send({ t: 'ev', n, d }); if (n === 'dead') lose(s); });
+    D[s] = new Duel(B[s], mode === 'online' ? m => net && net.send(m) : m => D[1 - s].recv(m), duelFx(s));
+  }
+  if (mode === 'online') { B[1] = D[1] = null; }
+  count = 3.2; show(null);
+}
+function lose(s) {
+  if (mode === 'online') net.send({ t: 'dead' });
+  finish(s);
+}
+function finish(loser) {
+  if (result) { if (mode === 'online' && result.loser !== loser && performance.now() - resultAt < 700 && !result.draw) { result.draw = true; wins[1 - result.loser]--; } return; }
+  result = { loser }; resultAt = performance.now(); wins[1 - loser]++;
+  setTimeout(() => {
+    if (!result) return; readyMe = readyYou && false; const w = 1 - result.loser;
+    $('eTitle').textContent = result.draw ? '무승부!' : mode === 'online' ? (w === 0 ? '이겼어요!' : '졌어요') : `${w + 1}P 승리!`;
+    $('eMsg').textContent = mode === 'online' ? `나 ${wins[0]} : ${wins[1]} 상대` : `1P ${wins[0]} : ${wins[1]} 2P`; $('eAgain').disabled = false; $('eAgain').textContent = '한 판 더'; show('end');
+  }, 2300);
+}
+function show(id) { for (const k of ['menu', 'help', 'online', 'end']) $(k).hidden = k !== id; if (id === 'online') $('oErr').textContent = ''; }
+function toMenu() { if (net) { net.close(); net = null; } mode = 'menu'; B = [null, null]; D = [null, null]; remote = null; result = null; wins = [0, 0]; count = 0; parts = []; pops = []; $('net').textContent = ''; $('emos').hidden = true; resize(); show('menu'); }
+
+/* ───────── 상대 보드(온라인): 받은 상태 사이를 부드럽게 잇는다 ───────── */
+class Remote {
+  constructor() { this.q = []; this.off = null; this.rot = new Map(); }
+  push(m) { const now = performance.now(), o = now - m.ts; this.off = this.off === null ? o : Math.min(this.off + 0.2, o); this.q.push(m); if (this.q.length > 40) this.q.shift(); }
+  view() {
+    if (!this.q.length) return null; const t = performance.now() - this.off - 90; let i = this.q.length - 1; while (i > 0 && this.q[i].ts > t) i--;
+    const a = this.q[i], b = this.q[i + 1] || a, k = b === a ? 1 : Math.max(0, Math.min(1, (t - a.ts) / (b.ts - a.ts)));
+    const prev = new Map(), balls = []; for (let j = 0; j < a.b.length; j += 5) prev.set(a.b[j], j);
+    const rot = new Map();
+    for (let j = 0; j < b.b.length; j += 5) { const id = b.b[j], p = prev.get(id); let x = b.b[j + 2] / 100, y = b.b[j + 3] / 100; if (p !== undefined) { x = a.b[p + 2] / 100 * (1 - k) + x * k; y = a.b[p + 3] / 100 * (1 - k) + y * k; } const o = this.rot.get(id) || [x, 0], r = o[1] + (x - o[0]) * 2; rot.set(id, [x, r]); balls.push([id, b.b[j + 1], x, y, b.b[j + 4], r]); }
+    this.rot = rot;
+    let piece = null; if (b.p) { const same = a.p && a.p[0][0] === b.p[0][0]; piece = b.p.map((q, n) => [q[0], q[1], (same ? a.p[n][2] * (1 - k) + q[2] * k : q[2]) / 100, (same ? a.p[n][3] * (1 - k) + q[3] * k : q[3]) / 100]); }
+    return { balls, piece, ghost: null, next: b.n, phase: b.ph, u: a.ph === b.ph ? a.u * (1 - k) + b.u * k : b.u, tech: b.k ? [1] : [], incoming: b.i };
+  }
+}
+let lastSnap = 0;
+function sendSnap(now) {
+  if (!net || !B[0] || now - lastSnap < 45) return; lastSnap = now; if (net.busy()) return;
+  const v = B[0].view(false), b = []; for (const q of v.balls) if (q[3] < 17) b.push(q[0], q[1], Math.round(q[2] * 100), Math.round(q[3] * 100), q[4]);
+  net.send({ t: 'st', ts: Math.round(now), b, p: v.piece && v.piece.map(q => [q[0], q[1], Math.round(q[2] * 100), Math.round(q[3] * 100)]), n: v.next, ph: v.phase, u: +v.u.toFixed(2), k: v.tech.length, i: v.incoming });
+}
+
+/* ───────── 온라인 연결: 두 컴퓨터를 직접 잇는다 ───────── */
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PREFIX = 'sixball-puzzle-kr-';
+let peerLib = null;
+function loadPeer() {
+  return peerLib ||= new Promise((ok, no) => { const urls = ['https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', 'https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js']; const go = i => { if (i >= urls.length) { peerLib = null; return no(new Error('lib')); } const s = document.createElement('script'); s.src = urls[i]; s.onload = ok; s.onerror = () => go(i + 1); document.head.append(s); }; go(0); });
+}
+class Net {
+  constructor(host) { this.host = host; this.conn = null; this.ping = 0; this.alive = 0; this.closed = false; }
+  attach(c) {
+    this.conn = c;
+    c.on('data', m => { this.alive = performance.now(); if (m && typeof m === 'object') onNet(m); });
+    c.on('close', () => this.lost()); c.on('error', () => this.lost());
+    this.alive = performance.now();
+    this.timer = setInterval(() => { this.send({ t: 'ping', a: performance.now() }); if (performance.now() - this.alive > 9000) this.lost(); }, 1000);
+  }
+  send(m) { if (this.conn && this.conn.open) try { this.conn.send(m); } catch {} }
+  busy() { const d = this.conn && this.conn.dataChannel; return d ? d.bufferedAmount > 60000 : false; }
+  lost() { if (this.closed) return; this.close(); if (net === this) { net = null; toMenu(); show('online'); pick(true); $('oErr').textContent = '상대와 연결이 끊겼어요. 방을 다시 만들어 주세요.'; } }
+  close() { this.closed = true; clearInterval(this.timer); try { this.peer && this.peer.destroy(); } catch {} }
+}
+function pick(on) { $('oPick').hidden = !on; $('oWait').hidden = on; }
+const ERR = { 'peer-unavailable': '그 코드의 방이 없어요. 코드를 다시 확인해 주세요.', network: '연결 서버에 닿지 못했어요. 인터넷을 확인해 주세요.', lib: '온라인 기능을 불러오지 못했어요. 인터넷을 확인해 주세요.' };
+async function connect(host, code) {
+  wake(); $('oErr').textContent = ''; pick(false); $('oMsg').textContent = host ? '방을 만드는 중…' : '방에 들어가는 중…'; $('oShow').textContent = '';
+  const n = new Net(host); if (net) net.close(); net = n;
+  const fail = k => { if (net !== n || n.conn && n.conn.open) return; n.close(); net = null; pick(true); $('oErr').textContent = ERR[k] || '연결하지 못했어요. 다시 시도해 주세요.'; };
+  try { await loadPeer(); } catch { return fail('lib'); }
+  if (net !== n) return;
+  if (host) code = Array.from(crypto.getRandomValues(new Uint8Array(5)), v => ABC[v % ABC.length]).join('');
+  const p = n.peer = host ? new Peer(PREFIX + code) : new Peer();
+  /* 코드를 보내러 다른 앱에 다녀오면(특히 아이패드) 연결 서버와 끊긴다. 방은 그대로 두고 다시 붙는다 */
+  let up = false; const back = () => { if (up && host && net === n && !n.conn && p.disconnected && !p.destroyed) try { p.reconnect(); } catch {} };
+  p.on('open', () => up = true); p.on('disconnected', () => setTimeout(back, 800)); document.addEventListener('visibilitychange', () => { if (!document.hidden) back(); });
+  p.on('error', e => { if (up && host && !n.conn && ['network', 'disconnected', 'socket-error', 'socket-closed', 'server-error'].includes(e.type)) { setTimeout(back, 2500); return; } fail(e.type); });
+  p.on('open', () => {
+    if (host) { $('oMsg').textContent = '친구에게 이 코드를 알려 주세요. 들어오면 바로 시작해요.'; $('oShow').textContent = code; return; }
+    const c = p.connect(PREFIX + code, { reliable: true, serialization: 'json' }); const to = setTimeout(() => fail('timeout'), 15000);
+    c.on('open', () => { clearTimeout(to); n.attach(c); joined(); });
+  });
+  if (host) p.on('connection', c => { if (n.conn) { c.on('open', () => c.close()); return; } c.on('open', () => { n.attach(c); joined(); startRound(); }); });
+}
+function joined() { mode = 'online'; $('emos').hidden = false; resize(); wins = [0, 0]; readyMe = readyYou = false; $('oMsg').textContent = '연결됐어요! 곧 시작합니다.'; $('oShow').textContent = ''; }
+function startRound() { const seed = crypto.getRandomValues(new Uint32Array(1))[0]; readyMe = readyYou = false; net.send({ t: 'start', seed }); setTimeout(() => net && begin(seed), Math.min(150, net.ping / 2)); }
+function onNet(m) {
+  switch (m.t) {
+    case 'ping': net.send({ t: 'pong', a: m.a }); break;
+    case 'pong': net.ping = performance.now() - m.a; $('net').textContent = `연결 상태 ${Math.round(net.ping)}ms`; break;
+    case 'start': readyMe = readyYou = false; begin(m.seed >>> 0); break;
+    case 'st': if (remote && Array.isArray(m.b)) remote.push(m); break;
+    case 'tech': if (D[0]) D[0].recv(m); break;
+    case 'ev': if (m.n !== 'tech') fxFor(1)(m.n, m.d); else { techFx(1, m.d); } break;
+    case 'dead': finish(1); break;
+    case 'emo': if (EMO[m.i]) showEmo(1, m.i); break;
+    case 'again': readyYou = true; if (!readyMe) $('eMsg').textContent = '상대가 한 판 더 하고 싶어 해요!'; if (readyMe && net.host) startRound(); break;
+  }
+}
+
+/* ───────── 이모트(온라인 전용) ─────────
+   내 것은 내 보드 아래에 작게(플레이를 안 가리게), 상대 것은 상대 보드 위에 크게 */
+const EMO = [['🎁', '선물 받아라~'], ['😭', '제발 살려줘'], ['🤣', 'ㅋㅋㅋㅋㅋ'], ['😄', 'GG'], ['🔥', '기사회생!!!']];
+const EMOSND = [[523, 784], [440, 330], [700, 900, 700, 900], [523, 659, 784], [392, 523, 659, 1047]];
+let emoAt = -9999; const emoEl = [null, null];
+function showEmo(s, i) {
+  if (emoEl[s]) emoEl[s].remove();
+  const d = emoEl[s] = document.createElement('div'), ic = document.createElement('i'), tx = document.createElement('span'); d.className = `emo e${i}`; ic.textContent = EMO[i][0]; tx.textContent = EMO[i][1]; d.append(ic, tx);
+  d.style.cssText = `left:${px(s, 5)}px;top:${s ? py(result ? LINE : LINE - 2.2) : FY + 0.95 * U}px;font-size:${U * (s ? 0.95 : 0.6)}px`; d.style.setProperty('--c', EDGE[s]);
+  document.body.append(d); setTimeout(() => d.remove(), 2400);
+  EMOSND[i].forEach((f, k) => tone(f, k * 0.08, 0.14, 'triangle', s ? 0.5 : 0.3));
+}
+function sendEmo(i) { const now = performance.now(); if (mode !== 'online' || !net || now - emoAt < 700) return; emoAt = now; net.send({ t: 'emo', i }); showEmo(0, i); }
+EMO.forEach(([e, t], i) => { const b = document.createElement('button'); const n = document.createElement('span'); n.className = 'konly'; n.textContent = `${i + 1} `; b.append(n, e); b.title = t; b.setAttribute('aria-label', t); b.addEventListener('click', () => { b.blur(); sendEmo(i); }); $('emos').append(b); });
+
+/* ───────── 조작 ───────── */
+const KEYS = [{ KeyA: 0, KeyD: 1, KeyS: 2, KeyW: 3, KeyF: 4, KeyV: 5 }, { ArrowLeft: 0, ArrowRight: 1, ArrowDown: 2, ArrowUp: 3, KeyK: 4, KeyL: 5, Comma: 4, Period: 5 }];
+const EXTRA = { Space: 3 }, held = new Array(12).fill(false), last = [0, 0], pads = [{}, {}];
+const playing = () => mode !== 'menu' && !result && !paused && count <= 0;
+function act(s, a) { if (!B[s] || !playing()) return; if (a === 3) B[s].hardDrop(); if (a === 4 || a === 5) { spun[s][a - 4] = performance.now(); B[s].rotate(a === 4 ? -1 : 1); } }
+function keymap(code) { for (const s of [0, 1]) if (code in KEYS[s]) return [mode === 'online' ? 0 : s, KEYS[s][code], s * 6 + KEYS[s][code]]; if (mode === 'online' && code in EXTRA) return [0, EXTRA[code], -1]; return null; }
+addEventListener('keydown', e => {
+  wake(); if (e.target.tagName === 'INPUT') return;
+  if (e.code === 'Escape' && mode === 'local' && !result) { paused = !paused; return; }
+  const em = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (em && mode === 'online' && !e.ctrlKey && !e.altKey && !e.metaKey) { e.preventDefault(); if (!e.repeat) sendEmo(em[1] - 1); return; }
+  const k = keymap(e.code); if (!k || mode === 'menu') return; e.preventDefault(); if (e.repeat) return;
+  if (k[2] >= 0) held[k[2]] = true; if (k[1] < 2) last[k[0]] = k[1] ? 1 : -1; if (k[1] > 2) act(k[0], k[1]);
+});
+addEventListener('keyup', e => { const k = keymap(e.code); if (k && k[2] >= 0) held[k[2]] = false; });
+addEventListener('blur', () => { held.fill(false); fingers.clear(); feel(); if (mode === 'local' && !result && count <= 0) paused = true; });
+addEventListener('pointerdown', e => { wake(); if (e.pointerType === 'touch' && !touch) { touch = true; resize(); } });
+addEventListener('touchend', wake); addEventListener('contextmenu', e => { if (touch) e.preventDefault(); });
+/* 터치 버튼: 이동·빨리 내리기는 누르는 동안, 손가락을 뗄 필요 없이 옆 버튼으로 밀어도 된다. 회전·떨어뜨리기는 닿는 순간 한 번 */
+const pad = $('pad'), keys = [...pad.querySelectorAll('button')], fingers = new Map(), tHeld = [false, false, false];
+const hit = e => keys.findIndex(b => { const r = b.getBoundingClientRect(); return e.clientX > r.left - 6 && e.clientX < r.right + 6 && e.clientY > r.top - 24 && e.clientY < r.bottom + 40; });
+function feel() { const v = [...fingers.values()]; keys.forEach((b, i) => { b.classList.toggle('on', v.includes(i)); if (i < 3) tHeld[i] = v.includes(i); }); }
+pad.addEventListener('pointerdown', e => { e.preventDefault(); const a = hit(e); if (a < 0) return; try { pad.setPointerCapture(e.pointerId); } catch {} fingers.set(e.pointerId, a); if (a < 2) last[0] = a ? 1 : -1; if (a > 2) act(0, a); feel(); });
+pad.addEventListener('pointermove', e => { const o = fingers.get(e.pointerId); if (o === undefined || o > 2) return; const a = hit(e); if (a < 0 || a > 2 || a === o) return; fingers.set(e.pointerId, a); if (a < 2) last[0] = a ? 1 : -1; feel(); });
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(n, e => { if (fingers.delete(e.pointerId)) feel(); });
+pad.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+function inputs() {
+  const list = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  for (const s of [0, 1]) {
+    if (!B[s]) continue; let L = held[s * 6], R = held[s * 6 + 1], S = held[s * 6 + 2];
+    if (mode === 'online') { L ||= held[6]; R ||= held[7]; S ||= held[8]; L ||= tHeld[0]; R ||= tHeld[1]; S ||= tHeld[2]; }
+    let mv = L && R ? last[s] : L ? -1 : R ? 1 : 0; const p = mode === 'online' ? list[0] : list[s];
+    if (p) {
+      const b = i => !!(p.buttons[i] && p.buttons[i].pressed), ax = p.axes[0] || 0, ay = p.axes[1] || 0, o = pads[s];
+      if (!mv) mv = b(14) ? -1 : b(15) ? 1 : Math.abs(ax) > 0.22 ? Math.max(-1, Math.min(1, (ax - Math.sign(ax) * 0.22) / 0.7)) : 0; S ||= b(13) || (ay > 0.6 && Math.abs(ax) < 0.75);
+      const n = { up: b(12) || (ay < -0.75 && Math.abs(ax) < 0.5), l: b(0) || b(2) || b(4), r: b(1) || b(3) || b(5) };
+      if (n.up && !o.up) act(s, 3); if (n.l && !o.l) act(s, 4); if (n.r && !o.r) act(s, 5); pads[s] = n;
+    }
+    B[s].input.move = mv; B[s].input.soft = S;
+  }
+}
+
+/* ───────── 진행 ───────── */
+let prev = performance.now(), secs = 0;
+function tick() {
+  const now = performance.now(), dt = Math.min(0.25, (now - prev) / 1000); prev = now;
+  if (mode === 'menu' || paused) return; inputs();
+  if (count > 0) { const a = Math.ceil(count); count -= dt; if (Math.ceil(count) !== a && a <= 3) count > 0 ? SFX.count() : 0; if (count <= 0) { SFX.go(); for (const b of B) b && b.start(); } }
+  else for (const s of [0, 1]) if (B[s] && (!result || B[s].dead)) B[s].advance(dt);
+  if (mode === 'online') sendSnap(now);
+}
+let lastDraw = performance.now(), lag = 16, slowAt = lastDraw, fontsIn = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  tick(); const now = performance.now(), gapT = now - lastDraw, dt = Math.min(0.05, gapT / 1000), t = now / 1000; lastDraw = now;
+  if (mode !== 'menu' && gapT < 120) { lag += (gapT - lag) * 0.03; if (lag > 23 && slow < 2 && now - slowAt > 3000) { slow++; slowAt = now; lag = 16; resize(); } } else slowAt = now;
+  const vs = [0, 1].map(s => { const v = B[s] ? B[s].view(guide) : s && remote ? remote.view() : null; if (v && B[s] && B[s].piece) v.pa = -B[s].piece.a; return v; });
+  const names = mode === 'online' ? ['나', '상대'] : ['1P', '2P'], look = vs.map(v => v ? [v.phase === 'dead', Math.sin(t * 8) > 0 && v.balls.some(b => !b[4] && b[3] > LINE - 1.6 && b[3] < LINE)] : [false, false]);
+  const key = [names, wins, look, fontsIn, spun.map(a => a.map(q => now - q < 180))].join();
+  if (key !== baseKey || now - baseAt > (touch ? 160 : 60)) { on(baseG, () => { g.setTransform(DPR, 0, 0, DPR, 0, 0); drawBack(t, Math.min(0.3, (now - baseAt) / 1000)); for (const s of [0, 1]) drawFrame(s, names[s], ...look[s]); }); baseKey = key; baseAt = now; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(base, 0, 0); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  for (const s of [0, 1]) drawBoard(s, vs[s], t);
+  if (mode !== 'menu') drawFx(paused ? 0 : dt); drawWater(t);
+  if (mode !== 'menu' && count > 0 && $('online').hidden) { text('같은 색 공 6개를 이으세요!', W / 2, py(7), U * 1.1); text(count > 3 ? '준비' : String(Math.ceil(count)), W / 2, py(5), U * 2.2, '#ffe04a'); }
+  else if (mode !== 'menu' && !result) { const b = B[0]; if (b && b.time < 0.7) text('시작!', W / 2, py(5.5), U * 2.4, '#ffe04a', 1 - b.time); }
+  if (result && $('end').hidden) { const w = 1 - result.loser; if (!result.draw) { text('승리!', px(w, 5), py(5.8), U * 2, '#ffe04a'); text('패배', px(result.loser, 5), py(5.8), U * 1.6, '#c9c4dd'); } else text('무승부', W / 2, py(5.8), U * 2); }
+  if (paused) { g.fillStyle = '#05030daa'; g.fillRect(0, 0, W, H); text('잠시 멈춤', W / 2, H / 2 - U, U * 2); text('Esc를 누르거나 화면을 클릭하면 이어서 해요', W / 2, H / 2 + U, U * 0.7, '#d8d3ee'); }
+}
+/* 창이 가려져도 경기가 멈추지 않게 워커가 시간을 재 준다 */
+try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),16)'], { type: 'text/javascript' }))); w.onmessage = tick; } catch { setInterval(tick, 50); }
+cv.addEventListener('pointerdown', () => { if (paused) paused = false; });
+
+/* ───────── 버튼 ───────── */
+const newSeed = () => (Math.random() * 4294967296) >>> 0;
+const label = () => { $('bGuide').textContent = `안내선 ${guide ? '켬' : '끔'}`; $('bSound').textContent = `소리 ${sound ? '켬' : '끔'}`; };
+const tap = (id, f) => $(id).addEventListener('click', e => { e.currentTarget.blur(); f(); });
+tap('bGuide', () => { guide = !guide; store.set('guide', guide ? 1 : 0); label(); }); tap('bSound', () => { sound = !sound; store.set('sound', sound ? 1 : 0); label(); });
+tap('bMenu', toMenu); tap('mHelp', () => show('help')); tap('hBack', () => show('menu'));
+tap('mLocal', () => { mode = 'local'; wins = [0, 0]; begin(newSeed()); }); tap('mOnline', () => { pick(true); show('online'); });
+tap('oBack', toMenu); tap('oHost', () => connect(true)); const join = () => { const c = $('oCode').value.trim().toUpperCase(); if (c.length === 5) connect(false, c); else $('oErr').textContent = '코드는 5글자예요.'; };
+tap('oJoin', join); $('oCode').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
+tap('eMenu', toMenu); tap('eAgain', () => { if (mode === 'local') return begin(newSeed()); readyMe = true; net.send({ t: 'again' }); $('eAgain').disabled = true; $('eAgain').textContent = '상대를 기다리는 중…'; if (readyYou && net.host) startRound(); });
+addEventListener('resize', resize); label(); resize(); document.fonts && document.fonts.load(`20px "Black Han Sans"`, '다음').then(() => fontsIn++).catch(() => {}); requestAnimationFrame(frame);
+window.__six = { get B() { return B; }, get D() { return D; }, get mode() { return mode; }, get result() { return result; }, get remote() { return remote; }, get net() { return net; }, get wins() { return wins; }, get count() { return count; }, get pops() { return pops; } };
+}
+</script>
+</body>
+</html>
